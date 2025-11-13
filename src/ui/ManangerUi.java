@@ -5,12 +5,19 @@
  */
 package ui;
 
-import static domain.Admin.*;
-import java.awt.*;
+import domain.Admin;
+import domain.DownloadConfiguration;
+import domain.DownloadRule;
+import java.awt.Desktop;
 import java.awt.Image;
-import java.io.*;
-
-import javax.swing.*;
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
+import java.util.Optional;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 
 /**
  *
@@ -18,11 +25,19 @@ import javax.swing.*;
  */
 public class ManangerUi extends javax.swing.JFrame {
 
+    private static final String RULE_IMAGES = "images";
+    private static final String RULE_PDFS = "pdfs";
+    private static final String RULE_ZIPS = "zips";
+    private static final String RULE_DIRECTORIES = "directories";
+    private static final String ICON_RESOURCE = "/com/imagenes/icon.png";
+    private static final String FOLDER_RESOURCE = "/com/imagenes/folder.png";
+
     int width = 800;
     int height = 600;
     private ImageIcon imagen;
     private Icon icono;
-    File folder = new File("C:\\Users\\mateo\\Downloads");
+    private File folder;
+    private DownloadConfiguration configuration;
     /**
      * Creates new form ManangerUi
      */
@@ -31,13 +46,16 @@ public class ManangerUi extends javax.swing.JFrame {
         setTitle("Files Mananger");
         setSize(width, height);
         setLocationRelativeTo(null);
-        this.pintarImagen(labelIcon, "C:\\Cursos\\Java\\FundamentosNuevoNivel\\ManangerDownloaded\\src\\com\\imagenes\\icon.png");
-        this.pintarImagen(labelFolder, "C:\\Cursos\\Java\\FundamentosNuevoNivel\\ManangerDownloaded\\src\\com\\imagenes\\folder.png");
+        configuration = loadConfiguration();
+        folder = configuration.getDownloadsDirectory();
+        this.pintarImagen(labelIcon, ICON_RESOURCE);
+        this.pintarImagen(labelFolder, FOLDER_RESOURCE);
         btnShowUrlPDFs.setVisible(false);
         btnShowUrlImg.setVisible(false);
         btnShowUrlDirectory.setVisible(false);
         btnShowUrlZips.setVisible(false);
-        
+        lblResults.setText("Carpeta de descargas: " + folder.getAbsolutePath());
+
     }
 
     /**
@@ -224,85 +242,35 @@ public class ManangerUi extends javax.swing.JFrame {
     private void btnImageFolderActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnImageFolderActionPerformed
         // TODO add your handling code here:
         //Llamamos al Metodo Que busca las imagenes en la carpeta de descargas
-        try {
-            findAllFilesImagenesInFolder(folder);
-            lblResults.setText("Se Realizo Con exito la transferencia");
-            btnShowUrlImg.setVisible(true);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(null, "Sucedio un error" + ex.getMessage());
-        }
+        processRule(RULE_IMAGES, btnShowUrlImg);
     }//GEN-LAST:event_btnImageFolderActionPerformed
 
     private void btnPDFsFolderActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPDFsFolderActionPerformed
-        // TODO add your handling code here:
-        try {
-            findAllPdfFiles(folder);
-            lblResults.setText("Se Realizo Con exito la transferencia");
-            btnShowUrlPDFs.setVisible(true);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(null, "Sucedio un error" + ex.getMessage());
-        }
+        processRule(RULE_PDFS, btnShowUrlPDFs);
     }//GEN-LAST:event_btnPDFsFolderActionPerformed
 
     private void btnZipFoldersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnZipFoldersActionPerformed
-        // TODO add your handling code here:
-        try {
-            findAllZipFiles(folder);
-            lblResults.setText("Se Realizo Con exito la transferencia");
-            btnShowUrlZips.setVisible(true);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(null, "Sucedio un error" + ex.getMessage());
-        }
+        processRule(RULE_ZIPS, btnShowUrlZips);
     }//GEN-LAST:event_btnZipFoldersActionPerformed
 
     private void btnDirectoryFoldersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDirectoryFoldersActionPerformed
-        // TODO add your handling code here:
-        try {
-            findAllFolderFiles(folder);
-            lblResults.setText("Se Realizo Con exito la transferencia");
-            btnShowUrlDirectory.setVisible(true);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(null, "Sucedio un error" + ex.getMessage());
-        }
+        processRule(RULE_DIRECTORIES, btnShowUrlDirectory);
     }//GEN-LAST:event_btnDirectoryFoldersActionPerformed
 
     private void btnShowUrlDirectoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnShowUrlDirectoryActionPerformed
-        // TODO add your handling code here:
-                try {
-            // TODO add your handling code here:
-            Runtime.getRuntime().exec("C:\\Windows\\System32\\cmd.exe /K start C:\\Users\\mateo\\OneDrive\\Documentos\\CarpetasDownloaded");
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(null, ex.getMessage());
-        }
+        openRuleDirectory(RULE_DIRECTORIES);
     }//GEN-LAST:event_btnShowUrlDirectoryActionPerformed
 
     private void btnShowUrlImgActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnShowUrlImgActionPerformed
-        try {
-            // TODO add your handling code here:
-            Runtime.getRuntime().exec("C:\\Windows\\System32\\cmd.exe /K start C:\\Users\\mateo\\OneDrive\\Imágenes\\ImagenesDescargadas");
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(null, ex.getMessage());
-        }
+        openRuleDirectory(RULE_IMAGES);
     }//GEN-LAST:event_btnShowUrlImgActionPerformed
 
     private void btnShowUrlPDFsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnShowUrlPDFsActionPerformed
-        // TODO add your handling code here:
-        try {
-            // TODO add your handling code here:
-            Runtime.getRuntime().exec("C:\\Windows\\System32\\cmd.exe /K start C:\\Users\\mateo\\OneDrive\\Documentos\\PdfDownloaded");
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(null, ex.getMessage());
-        }
+        openRuleDirectory(RULE_PDFS);
     }//GEN-LAST:event_btnShowUrlPDFsActionPerformed
 
     private void btnShowUrlZipsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnShowUrlZipsActionPerformed
-        // TODO add your handling code here:
-        try {
-            // TODO add your handling code here:
-            Runtime.getRuntime().exec("C:\\Windows\\System32\\cmd.exe /K start C:\\Users\\mateo\\OneDrive\\Documentos\\CarpetasZip");
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(null, ex.getMessage());
-        }
+        openRuleDirectory(RULE_ZIPS);
     }//GEN-LAST:event_btnShowUrlZipsActionPerformed
 
     /**
@@ -340,8 +308,72 @@ public class ManangerUi extends javax.swing.JFrame {
         });
     }
 
+    private DownloadConfiguration loadConfiguration() {
+        try {
+            return DownloadConfiguration.loadDefault();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo cargar el archivo de configuración. Se usará la configuración predeterminada.\n" + ex.getMessage());
+            return DownloadConfiguration.createDefault();
+        }
+    }
+
+    private void processRule(String ruleName, javax.swing.JButton showButton) {
+        if (configuration == null) {
+            configuration = loadConfiguration();
+            folder = configuration.getDownloadsDirectory();
+        }
+        Optional<DownloadRule> rule = configuration.getRule(ruleName);
+        if (!rule.isPresent()) {
+            JOptionPane.showMessageDialog(this, "No existe una regla configurada con el nombre: " + ruleName);
+            return;
+        }
+        int moved = Admin.applyRule(folder, rule.get());
+        String destination = rule.get().getDestinationDirectory().getAbsolutePath();
+        if (moved == 0) {
+            lblResults.setText("No se encontraron archivos para mover a " + destination);
+        } else {
+            lblResults.setText("Se movieron " + moved + " elementos a " + destination);
+        }
+        if (showButton != null) {
+            showButton.setVisible(true);
+        }
+    }
+
+    private void openRuleDirectory(String ruleName) {
+        if (configuration == null) {
+            configuration = loadConfiguration();
+            folder = configuration.getDownloadsDirectory();
+        }
+        Optional<DownloadRule> rule = configuration.getRule(ruleName);
+        if (!rule.isPresent()) {
+            JOptionPane.showMessageDialog(this, "No existe una regla configurada con el nombre: " + ruleName);
+            return;
+        }
+        File destination = rule.get().getDestinationDirectory();
+        openDirectory(destination);
+    }
+
+    private void openDirectory(File directory) {
+        try {
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(directory);
+            } else {
+                JOptionPane.showMessageDialog(this, "La plataforma no soporta abrir carpetas automáticamente");
+            }
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    }
+
     private void pintarImagen(JLabel lbl, String ruta) {
-        this.imagen = new ImageIcon(ruta);
+        URL resource = getClass().getResource(ruta);
+        if (resource == null) {
+            return;
+        }
+        this.imagen = new ImageIcon(resource);
         this.icono = new ImageIcon(this.imagen.getImage().getScaledInstance(lbl.getWidth(), lbl.getHeight(), Image.SCALE_DEFAULT));
         lbl.setIcon(icono);
         this.repaint();

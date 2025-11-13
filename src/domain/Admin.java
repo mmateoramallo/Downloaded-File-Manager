@@ -1,134 +1,122 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package domain;
 
-import java.io.*;
-import java.text.ParseException;
-import java.util.*;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Objects;
 
 /**
- *
- * @author mateo
+ * Utility methods for organizing the downloads folder.
  */
-public class Admin {
+public final class Admin {
 
-    //Metodo para crear Carpeta
-    /*
-    public static void carpetaImagenes() {
-        File archivo = new File("C:\\Users\\mateo\\Downloads\\Imagenes");
-        System.out.println("Se creo la carpeta");
-        archivo.mkdir();
+    private Admin() {
     }
 
-    public static void carpetasComprimidas(){
-        File archivo = new File("C:\\Users\\mateo\\Downloads\\CarpetasComprimidas");
-        archivo.mkdir();
-        System.out.println("Se Creo La Carpeta");
+    /**
+     * Applies every rule defined in the provided configuration.
+     *
+     * @param configuration configuration containing the downloads folder and
+     * rules
+     * @return number of moved entries
+     */
+    public static int organizeDownloads(DownloadConfiguration configuration) {
+        Objects.requireNonNull(configuration, "configuration");
+        File downloadsFolder = configuration.getDownloadsDirectory();
+        if (!downloadsFolder.exists()) {
+            throw new IllegalArgumentException("La carpeta de descargas no existe: " + downloadsFolder.getAbsolutePath());
+        }
+        int moved = 0;
+        for (DownloadRule rule : configuration.getRules()) {
+            moved += applyRule(downloadsFolder, rule);
+        }
+        return moved;
     }
-    */
-    public static void findAllFilesInFolder(File folder) {
-        /*
-        Recibe un parametro de tipo File especificando la ruta, y itera todos los elementos que hay en esa ruta en caso de que el elemento no sea un directorio
-        se muestra el nombre del elemento y de no ser asi el metodo se llama asi mismo nuevamente para mostrar todos los elementos que hay en la "SUBCARPETA" en caso de que se haya encontrado un directorio
-        y mostrara los elementos que hay en ese directorio para luego salir y volver a la carpeta "raiz"
-        */
-        for (File file : folder.listFiles()) {
-            if (!file.isDirectory()) {
-                if(file.getName().contains(".jpg") || file.getName().contains(".png")){
-                    List <String> archivosJpg = new ArrayList<>();
-                    archivosJpg.add(file.getName());
-                    for (int i = 0; i < archivosJpg.size(); i++) {
-                        file.renameTo(new File("C:\\Users\\mateo\\Downloads\\Imagenes\\"+archivosJpg.get(i)));
-                        file.delete();
-                        System.out.println("File moved successfully");
-                    }
+
+    /**
+     * Applies a single rule to the provided folder.
+     *
+     * @param folder folder to scan recursively
+     * @param rule rule to apply
+     * @return number of moved entries
+     */
+    public static int applyRule(File folder, DownloadRule rule) {
+        Objects.requireNonNull(folder, "folder");
+        Objects.requireNonNull(rule, "rule");
+        if (!folder.exists()) {
+            throw new IllegalArgumentException("El directorio indicado no existe: " + folder.getAbsolutePath());
+        }
+        return moveEntries(folder, rule);
+    }
+
+    private static int moveEntries(File folder, DownloadRule rule) {
+        File[] children = folder.listFiles();
+        if (children == null) {
+            return 0;
+        }
+        int moved = 0;
+        for (File child : children) {
+            if (isInsideDestination(child, rule.getDestinationDirectory())) {
+                continue;
+            }
+            if (child.isDirectory()) {
+                if (rule.matches(child)) {
+                    moved += move(child, rule);
+                    continue;
                 }
-                System.out.println(file.getName());
-            } else {
-                findAllFilesInFolder(file);
-                //Mover el archivo a una carpeta con los zip
-                
+                moved += moveEntries(child, rule);
+            } else if (rule.matches(child)) {
+                moved += move(child, rule);
             }
         }
-    }
-    public static void findAllFilesImagenesInFolder(File folder) {
-        /*
-        Recibe un parametro de tipo File especificando la ruta, y itera todos los elementos que hay en esa ruta en caso de que el elemento no sea un directorio
-        se muestra el nombre del elemento y de no ser asi el metodo se llama asi mismo nuevamente para mostrar todos los elementos que hay en la "SUBCARPETA" en caso de que se haya encontrado un directorio
-        y mostrara los elementos que hay en ese directorio para luego salir y volver a la carpeta "raiz"
-         */
-        for (File file : folder.listFiles()) {
-            if (!file.isDirectory()) {
-                if (file.getName().contains(".jpg") || file.getName().contains(".png")) {
-                    List<String> archivosJpg = new ArrayList<>();
-                    archivosJpg.add(file.getName());
-                    for (int i = 0; i < archivosJpg.size(); i++) {
-                        file.renameTo(new File("C:\\Users\\mateo\\OneDrive\\Imágenes\\ImagenesDescargadas\\" + archivosJpg.get(i)));
-                        //file.renameTo(new File("C:\\Users\\mateo\\Downloads\\Imagenes\\"+archivosJpg.get(i)));
-                        file.delete();
-                        System.out.println("File moved successfully");
-                    }
-                }
-                System.out.println(file.getName());
-            } else {
-                findAllFilesInFolder(file);
-            }
-        }
+        return moved;
     }
 
-    public static void findAllPdfFiles(File folder) {
-        for (File file : folder.listFiles()) {
-            if (!file.isDirectory()) {
-                if (file.getName().contains(".pdf")) {
-                    List<String> archivosPDF = new ArrayList<>();
-                    archivosPDF.add(file.getName());
-                    for (int i = 0; i < archivosPDF.size(); i++) {
-                        file.renameTo(new File("C:\\Users\\mateo\\OneDrive\\Documentos\\PdfDownloaded\\" + archivosPDF.get(i)));
-                        //file.renameTo(new File("C:\\Users\\mateo\\Downloads\\Imagenes\\"+archivosJpg.get(i)));
-                        file.delete();
-                        System.out.println("File moved successfully");
-                    }
-                }
-                System.out.println(file.getName());
-            } else {
-                findAllFilesInFolder(file);
-            }
+    private static int move(File source, DownloadRule rule) {
+        Path destinationDirectory = rule.getDestinationDirectory().toPath();
+        try {
+            Files.createDirectories(destinationDirectory);
+            Path target = destinationDirectory.resolve(source.getName());
+            target = ensureUniqueTarget(target);
+            Files.move(source.toPath(), target, StandardCopyOption.REPLACE_EXISTING);
+            System.out.printf("Movido '%s' a '%s'%n", source.getAbsolutePath(), target.toAbsolutePath());
+            return 1;
+        } catch (IOException ex) {
+            System.err.printf("No se pudo mover '%s': %s%n", source.getAbsolutePath(), ex.getMessage());
+            return 0;
         }
     }
 
-    public static void findAllFolderFiles(File folder) {
-        for (File file : folder.listFiles()) {
-            if (file.isDirectory()) {
-                List<String> archivosZip = new ArrayList<>();
-                archivosZip.add(file.getName());
-                for (int i = 0; i < archivosZip.size(); i++) {
-                    file.renameTo(new File("C:\\Users\\mateo\\OneDrive\\Documentos\\CarpetasDownloaded\\" + archivosZip.get(i)));
-                    file.delete();
-                    System.out.println("File moved successfully");
-                }
-            }
+    private static Path ensureUniqueTarget(Path target) throws IOException {
+        if (!Files.exists(target)) {
+            return target;
         }
+        String fileName = target.getFileName().toString();
+        String baseName = fileName;
+        String extension = "";
+        int index = fileName.lastIndexOf('.');
+        if (index > 0) {
+            baseName = fileName.substring(0, index);
+            extension = fileName.substring(index);
+        }
+        int counter = 1;
+        Path parent = target.getParent();
+        Path candidate;
+        do {
+            candidate = parent.resolve(baseName + "(" + counter++ + ")" + extension);
+        } while (Files.exists(candidate));
+        return candidate;
     }
-    public static void findAllZipFiles(File folder){
-        for(File file: folder.listFiles()){
-            if(!file.isDirectory()){
-                if(file.getName().contains(".zip") || file.getName().contains(".rar")){
-                    List <String> archivosZip = new ArrayList<>();
-                    archivosZip.add(file.getName());
-                    for (int i = 0; i < archivosZip.size(); i++) {
-                        file.renameTo(new File("C:\\Users\\mateo\\OneDrive\\Documentos\\CarpetasZip\\" + archivosZip.get(i)));
-                        file.delete();
-                        System.out.println("File moved successfully");
-                    }
-                }
-                System.out.println(file.getName());
-            }else{
-                findAllFilesInFolder(folder);
-            }
-        }
+
+    private static boolean isInsideDestination(File file, File destination) {
+        Path filePath = normalize(file);
+        Path destinationPath = normalize(destination);
+        return filePath.startsWith(destinationPath);
+    }
+
+    private static Path normalize(File file) {
+        return file.toPath().toAbsolutePath().normalize();
     }
 }
-

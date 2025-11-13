@@ -5,9 +5,9 @@
  */
 package test;
 
-import domain.*;
-import java.io.*;
-import java.util.Scanner;
+import domain.Admin;
+import domain.DownloadConfiguration;
+import java.io.IOException;
 
 /**
  *
@@ -16,11 +16,12 @@ import java.util.Scanner;
 public class Test {
 
     public static void main(String[] args) {
-        //Crear Carpeta Imagenes
-        File folder = new File("C:\\Users\\mateo\\Downloads");
-        //Creamos La Carpeta Imagenes
-        //Admin.carpetaImagenes();
-        Admin.findAllFilesInFolder(folder);
-        
+        try {
+            DownloadConfiguration configuration = DownloadConfiguration.loadDefault();
+            int moved = Admin.organizeDownloads(configuration);
+            System.out.println("Se movieron " + moved + " archivos desde " + configuration.getDownloadsDirectory());
+        } catch (IOException ex) {
+            System.out.println("No se pudo cargar la configuración: " + ex.getMessage());
+        }
     }
 }
