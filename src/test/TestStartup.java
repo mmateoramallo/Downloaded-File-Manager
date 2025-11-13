@@ -5,8 +5,10 @@
  */
 package test;
 
-import static domain.StartupFile.*;
-import java.io.*;
+import static domain.StartupFile.cleanFile;
+import static domain.StartupFile.defaultStartupFile;
+import java.io.File;
+import java.io.FileNotFoundException;
 import javax.swing.JOptionPane;
 
 
@@ -16,7 +18,7 @@ import javax.swing.JOptionPane;
  */
 public class TestStartup {
     public static void main(String[] args) {
-        File file = new File("C:\\Users\\Public\\Desktop\\Startup.log");
+        File file = defaultStartupFile();
         try {
             cleanFile(file);
         } catch (FileNotFoundException ex) {

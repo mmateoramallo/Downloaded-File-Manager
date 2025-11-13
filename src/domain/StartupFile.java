@@ -22,4 +22,9 @@ public class StartupFile {
             throw new FileNotFoundException("No existe el Archivo");
         }
     }
+
+    public static File defaultStartupFile() {
+        File desktop = new File(System.getProperty("user.home"), "Desktop");
+        return new File(desktop, "Startup.log");
+    }
 }
